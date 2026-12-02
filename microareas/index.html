@@ -39,9 +39,7 @@ window._fbLoad = async function() {
 };
 
 window._fbSave = async function(data) {
-  try {
-    await setDoc(REF, data, { merge: true });
-  } catch(e) { console.error('Firebase save error:', e); }
+  await setDoc(REF, data, { merge: true });
 };
 
 window._fbListen = function(callback) {
@@ -106,7 +104,7 @@ document.dispatchEvent(new Event('fb-ready'));
   .stats-bar { font-size:0.82rem; color:var(--ink-soft); margin-bottom:1.25rem; }
   .stats-bar strong { color:var(--ink); font-weight:600; }
   .pill-filters { display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:1.5rem; }
-  .pill { padding:0.35rem 0.85rem; border-radius:999px; font-size:0.78rem; font-weight:500; cursor:pointer; border:1.5px solid var(--border); background:var(--surface); color:var(--ink-soft); transition:all 0.15s; user-select:none; }
+  .pill { font-family:inherit; padding:0.35rem 0.85rem; border-radius:999px; font-size:0.78rem; font-weight:500; cursor:pointer; border:1.5px solid var(--border); background:var(--surface); color:var(--ink-soft); transition:all 0.15s; user-select:none; }
   .pill:hover,.pill.active { border-color:var(--accent); color:var(--accent); background:var(--accent-light); }
   .pill.all.active { background:var(--ink); color:white; border-color:var(--ink); }
 
@@ -155,7 +153,7 @@ document.dispatchEvent(new Event('fb-ready'));
   .map-custom-note { font-size:0.75rem; color:var(--ink-soft); font-style:italic; }
 
   /* MODALS */
-  .overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); backdrop-filter:blur(4px); z-index:100; align-items:center; justify-content:center; padding:1rem; }
+  .overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); backdrop-filter:blur(4px); z-index:160; align-items:center; justify-content:center; padding:1rem; }
   .overlay.open { display:flex; }
   @keyframes popIn { from{opacity:0;transform:scale(0.94)} to{opacity:1;transform:scale(1)} }
 
@@ -179,7 +177,7 @@ document.dispatchEvent(new Event('fb-ready'));
   .close-btn { background:none; border:none; cursor:pointer; color:var(--ink-soft); font-size:1.3rem; line-height:1; }
   .close-btn:hover { color:var(--ink); }
   .stabs { display:flex; border-bottom:1.5px solid var(--border); padding:0 1.5rem; overflow-x:auto; }
-  .stab { padding:0.75rem 1rem; font-size:0.85rem; font-weight:500; cursor:pointer; border-bottom:2.5px solid transparent; margin-bottom:-1.5px; color:var(--ink-soft); transition:all 0.15s; white-space:nowrap; }
+  .stab { font-family:inherit; background:transparent; border:0; padding:0.75rem 1rem; font-size:0.85rem; font-weight:500; cursor:pointer; border-bottom:2.5px solid transparent; margin-bottom:-1.5px; color:var(--ink-soft); transition:all 0.15s; white-space:nowrap; }
   .stab.active { color:var(--accent); border-bottom-color:var(--accent); }
   .stab-body { display:none; padding:1.5rem; }
   .stab-body.active { display:block; }
@@ -222,11 +220,15 @@ document.dispatchEvent(new Event('fb-ready'));
   .form-actions { display:flex; gap:0.75rem; margin-top:1.25rem; }
 
   /* Teams */
-  .team-block { margin-bottom:1.25rem; }
-  .team-block-header { display:flex; align-items:center; gap:0.5rem; margin-bottom:0.6rem; }
-  .agents-chips { display:flex; flex-wrap:wrap; gap:0.4rem; }
-  .agent-tag { background:var(--bg); border:1.5px solid var(--border); border-radius:8px; padding:0.25rem 0.7rem; font-size:0.78rem; font-weight:500; }
-  .agent-count { color:var(--ink-soft); font-weight:300; }
+  .team-block { margin-block:0.75rem; border:1px solid var(--border); border-radius:10px; padding:0.85rem; }
+  .team-block-header,.team-agent { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.5rem; }
+  .team-block-header h3 { font-size:0.95rem; overflow-wrap:anywhere; }
+  .team-agent { border-top:1px solid var(--border); padding:0.55rem 0; font-size:0.85rem; }
+  .team-block-header { margin-bottom:0.6rem; }
+  .team-block .act-btns { flex-wrap:wrap; }
+  .team-empty { color:var(--ink-soft); font-size:0.85rem; margin-top:0.75rem; }
+  .field-hint { font-size:0.78rem; color:var(--ink-soft); }
+  .tag-generic { background:var(--accent-light); color:var(--ink); }
 
   /* Toast */
   .toast { position:fixed; bottom:2rem; left:50%; transform:translateX(-50%) translateY(80px); background:var(--ink); color:white; padding:0.75rem 1.5rem; border-radius:999px; font-size:0.85rem; font-weight:500; z-index:200; transition:transform 0.3s ease; pointer-events:none; white-space:nowrap; }
@@ -337,13 +339,7 @@ document.dispatchEvent(new Event('fb-ready'));
     <input id="search" type="text" placeholder="Digite endereço, equipe, micro área ou agente…" autocomplete="off" spellcheck="false">
     <button class="clear-btn" id="clearBtn">✕</button>
   </div>
-  <div class="pill-filters" id="pillFilters">
-    <span class="pill all active" data-equipe="">Todas as equipes</span>
-    <span class="pill" data-equipe="SABOYA">Saboya</span>
-    <span class="pill" data-equipe="DALTRO">Daltro</span>
-    <span class="pill" data-equipe="GUAMIRANGA">Guamiranga</span>
-    <span class="pill" data-equipe="VILA MARIA">Vila Maria</span>
-  </div>
+  <div class="pill-filters" id="pillFilters"></div>
   <div class="stats-bar" id="statsBar"></div>
   <div class="results" id="results"></div>
 </div>
@@ -371,17 +367,16 @@ document.dispatchEvent(new Event('fb-ready'));
       </div>
     </div>
     <div class="stabs">
-      <div class="stab active" data-tab="colors">🎨 Cores</div>
-      <div class="stab" data-tab="logo">🖼️ Logo</div>
-      <div class="stab" data-tab="records">📋 Endereços</div>
-      <div class="stab" data-tab="agents">👤 Agentes</div>
-      <div class="stab" data-tab="teams">🏷️ Equipes</div>
-      <div class="stab" data-tab="maplabels">🗺️ Mapa</div>
-      <div class="stab" data-tab="security">🔑 Senha</div>
+      <button type="button" class="stab active" data-tab="records">📋 Endereços</button>
+      <button type="button" class="stab" data-tab="teams">Equipes e agentes</button>
+      <button type="button" class="stab" data-tab="maplabels">🗺️ Mapa</button>
+      <button type="button" class="stab" data-tab="colors">🎨 Cores</button>
+      <button type="button" class="stab" data-tab="logo">🖼️ Logo</button>
+      <button type="button" class="stab" data-tab="security">🔑 Senha</button>
     </div>
 
     <!-- COLORS -->
-    <div class="stab-body active" id="tab-colors">
+    <div class="stab-body" id="tab-colors">
       <p style="font-size:0.85rem;color:var(--ink-soft);margin-bottom:1.25rem;">Personalize as cores do sistema. Salvas automaticamente no navegador.</p>
       <div class="color-grid">
         <div class="color-row"><label>Cor de fundo</label><input type="color" id="c-bg"></div>
@@ -427,52 +422,22 @@ document.dispatchEvent(new Event('fb-ready'));
     </div>
 
     <!-- RECORDS -->
-    <div class="stab-body" id="tab-records">
+    <div class="stab-body active" id="tab-records">
       <div class="rec-toolbar">
         <input class="rec-search-input" type="text" id="recSearch" placeholder="Filtrar registros…">
         <button class="btn-add" id="addRecBtn">＋ Novo registro</button>
       </div>
       <div style="overflow-x:auto;">
         <table class="rec-table">
-          <thead><tr><th>Endereço</th><th>Equipe</th><th>Micro</th><th>Agente</th><th></th></tr></thead>
+          <thead><tr><th>Endereço</th><th>CEP</th><th>Equipe</th><th>Micro</th><th>Agente</th><th></th></tr></thead>
           <tbody id="recBody"></tbody>
         </table>
       </div>
     </div>
 
-    <!-- AGENTS -->
-    <div class="stab-body" id="tab-agents">
-      <p style="font-size:0.85rem;color:var(--ink-soft);margin-bottom:1.25rem;">Selecione um agente e renomeie. Todos os endereços vinculados a ele serão atualizados automaticamente.</p>
-
-      <div class="form-field">
-        <label>Agente atual</label>
-        <select id="agentSelect" style="padding:0.7rem 0.9rem;border:1.5px solid var(--border);border-radius:8px;font-family:'DM Sans',sans-serif;font-size:0.9rem;outline:none;background:var(--surface);color:var(--ink);width:100%;">
-          <option value="">— selecione um agente —</option>
-        </select>
-      </div>
-
-      <div id="agentInfo" style="display:none;background:var(--bg);border-radius:10px;padding:0.75rem 1rem;margin-bottom:1rem;font-size:0.82rem;color:var(--ink-soft);">
-        <span id="agentCount"></span>
-      </div>
-
-      <div class="form-field">
-        <label>Novo nome</label>
-        <input type="text" id="agentNewName" placeholder="Digite o novo nome do agente" autocomplete="off">
-      </div>
-
-      <div class="btn-row">
-        <button class="btn-primary" id="renameAgentBtn">Renomear agente</button>
-      </div>
-
-      <div style="margin-top:1.5rem;border-top:1.5px solid var(--border);padding-top:1.25rem;">
-        <p style="font-size:0.8rem;font-weight:600;color:var(--ink-soft);margin-bottom:0.75rem;text-transform:uppercase;letter-spacing:0.05em;">Todos os agentes</p>
-        <div id="allAgentsList" style="display:flex;flex-wrap:wrap;gap:0.4rem;"></div>
-      </div>
-    </div>
-
-    <!-- TEAMS -->
+    <!-- EQUIPES E AGENTES -->
     <div class="stab-body" id="tab-teams">
-      <p style="font-size:0.85rem;color:var(--ink-soft);margin-bottom:1.25rem;">Equipes e agentes cadastrados no sistema.</p>
+      <button type="button" class="btn-add" id="addTeamBtn">＋ Nova equipe</button>
       <div id="teamsView"></div>
     </div>
 
@@ -521,22 +486,34 @@ document.dispatchEvent(new Event('fb-ready'));
 <div class="overlay" id="formOverlay">
   <div class="form-box">
     <h3 id="formTitle">Novo Registro</h3>
-    <div class="form-field"><label>Endereço</label><input type="text" id="fAddr" placeholder="Nome da rua ou endereço"></div>
-    <div class="form-field"><label>Equipe</label>
-      <select id="fEquipe">
-        <option value="SABOYA">SABOYA</option>
-        <option value="DALTRO">DALTRO</option>
-        <option value="GUAMIRANGA">GUAMIRANGA</option>
-        <option value="VILA MARIA">VILA MARIA</option>
-      </select>
+    <div class="form-field"><label for="fAddr">Endereço</label><input type="text" id="fAddr" placeholder="Nome da rua ou endereço"></div>
+    <div class="form-field">
+      <label for="fCep">CEP</label>
+      <input type="text" id="fCep" inputmode="numeric" maxlength="9" placeholder="00000-000" aria-describedby="cepHint">
+      <small class="field-hint" id="cepHint">Em branco, usa o CEP padrão quando disponível.</small>
     </div>
-    <div class="form-field"><label>Micro Área</label><input type="text" id="fMicro" placeholder="Ex: MICRO 3"></div>
-    <div class="form-field"><label>Agente</label><input type="text" id="fAgent" placeholder="Nome do agente"></div>
+    <div class="form-field"><label for="fEquipe">Equipe</label><select id="fEquipe"></select></div>
+    <div class="form-field"><label for="fMicro">Micro Área</label><input type="text" id="fMicro" placeholder="Ex: MICRO 3"></div>
+    <div class="form-field">
+      <label for="fAgent">Agente</label><input type="text" id="fAgent" list="recordAgents" placeholder="Nome do agente" autocomplete="off">
+      <datalist id="recordAgents"></datalist>
+    </div>
     <div class="form-actions">
       <button class="btn-primary" id="saveRecBtn">Salvar</button>
       <button class="btn-sec" id="cancelFormBtn">Cancelar</button>
     </div>
   </div>
+</div>
+
+<div class="overlay" id="memberOverlay">
+  <form class="form-box" id="memberForm" role="dialog" aria-modal="true" aria-labelledby="memberTitle">
+    <h3 id="memberTitle"></h3>
+    <div class="form-field"><label for="memberName">Nome</label><input type="text" id="memberName" required autocomplete="off"></div>
+    <div class="form-actions">
+      <button class="btn-primary" type="submit">Salvar</button>
+      <button class="btn-sec" type="button" id="cancelMemberBtn">Cancelar</button>
+    </div>
+  </form>
 </div>
 
 <!-- MAP MODAL -->
@@ -796,18 +773,39 @@ function setSyncStatus(status) {
   el.textContent = map[status] || '';
 }
 
+const TEAMS_KEY = 'microareas_teams';
+const DEFAULT_TEAMS = ['SABOYA', 'DALTRO', 'GUAMIRANGA', 'VILA MARIA'];
+let teams = new Map();
+
+function loadTeams(saved) {
+  teams = new Map((saved ?? DEFAULT_TEAMS.map(name => ({ name, agents: [] })))
+    .map(({name, agents}) => [name, new Set(agents)]));
+  DATA.forEach(([,team,,agent]) => registerAssignment(team, agent));
+}
+
+function registerAssignment(team, agent) {
+  if (!team && !agent) return;
+  if (!teams.has(team)) teams.set(team, new Set());
+  if (agent) teams.get(team).add(agent);
+}
+
+function teamsToObjects() {
+  return Array.from(teams, ([name, agents]) => ({ name, agents: [...agents] }));
+}
+
 // ── Firebase persist ──
 function dataToObjects(arr) {
-  return arr.map(([addr, equipe, micro, agent]) => ({ addr, equipe, micro, agent }));
+  return arr.map(([addr, equipe, micro, agent, cep = null]) => ({ addr, equipe, micro, agent, cep }));
 }
 function objectsToData(objs) {
-  return objs.map(o => [o.addr, o.equipe, o.micro, o.agent]);
+  return objs.map(o => [o.addr, o.equipe ?? '', o.micro, o.agent ?? '', o.cep ?? null]);
 }
 
 async function fbSaveAll() {
   setSyncStatus('saving');
   const payload = {
     data:    dataToObjects(DATA),
+    teams:   teamsToObjects(),
     colors:  loadColorsLocal(),
     logo:    localStorage.getItem(LOGO_KEY) || '',
     pwd:     localStorage.getItem(PWD_KEY)  || '',
@@ -837,12 +835,11 @@ function applyRemoteData(remote) {
   if (remote.data && Array.isArray(remote.data)) {
     DATA = objectsToData(remote.data);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(DATA));
-    render();
-    if (document.getElementById('settingsOverlay').classList.contains('open')) {
-      renderRecTable('');
-      renderAgentsTab();
-      renderTeamsView();
-    }
+  }
+  if (Array.isArray(remote.teams) || Array.isArray(remote.data)) {
+    loadTeams(remote.teams);
+    localStorage.setItem(TEAMS_KEY, JSON.stringify(teamsToObjects()));
+    refreshRecords();
   }
 
   // Cores
@@ -872,12 +869,17 @@ function applyRemoteData(remote) {
 
 // ── persist local (fallback) ──
 function saveData(){
+  localStorage.setItem(TEAMS_KEY, JSON.stringify(teamsToObjects()));
   localStorage.setItem(STORAGE_KEY, JSON.stringify(DATA));
   fbSaveAll();
 }
 function loadData(){
   const s = localStorage.getItem(STORAGE_KEY);
   if (s) try { DATA = JSON.parse(s); } catch(e) {}
+  const savedTeams = localStorage.getItem(TEAMS_KEY);
+  let savedCatalog;
+  if (savedTeams) try { savedCatalog = JSON.parse(savedTeams); } catch(e) {}
+  loadTeams(Array.isArray(savedCatalog) ? savedCatalog : null);
 }
 function loadColors(){ return loadColorsLocal(); }
 function saveColors(c){
@@ -959,7 +961,9 @@ function hl(text,q){
   return r;
 }
 function escHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-function eqClass(eq){ return 'tag-equipe-'+eq.replace(/\s/g,'').toUpperCase(); }
+function eqClass(eq){
+  return DEFAULT_TEAMS.includes(eq) ? 'tag-equipe-' + eq.replace(/\s/g,'') : 'tag-generic';
+}
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2300); }
 
 // ── CEP estático – Campo Grande / RJ ──
@@ -1115,9 +1119,9 @@ function render(){
   const raw=document.getElementById('search').value.trim();
   const q=norm(raw);
   document.getElementById('clearBtn').style.display=raw?'block':'none';
-  const filtered=DATA.filter(([a,e,m,ag])=>{
-    if(activeEquipe && e.toUpperCase()!==activeEquipe) return false;
-    return !q||[a,e,m,ag].some(v=>norm(v).includes(q));
+  const filtered=DATA.filter(([a,e,m,ag,cep])=>{
+    if(activeEquipe && e!==activeEquipe) return false;
+    return !q||[a,e,m,ag,cep ?? getCepForAddr(a)].some(v=>norm(v).includes(q));
   });
   const tot=filtered.length;
   document.getElementById('statsBar').innerHTML=q||activeEquipe
@@ -1126,19 +1130,19 @@ function render(){
   const res=document.getElementById('results');
   if(!tot){ res.innerHTML=`<div class="empty"><div class="empty-icon">🔍</div><h3>Nenhum resultado</h3><p>Tente outros termos.</p></div>`; return; }
 
-  res.innerHTML=filtered.map(([a,e,m,ag])=>{
-    const cep = getCepForAddr(a);
-    const cepHtml = cep ? `<span class="cep-badge cep-found">CEP ${cep}</span>` : '';
+  res.innerHTML=filtered.map(([a,e,m,ag,customCep])=>{
+    const cep = customCep ?? getCepForAddr(a);
+    const cepHtml = cep ? `<span class="cep-badge cep-found">CEP ${escHtml(cep)}</span>` : '';
     return `
     <div class="card">
       <div class="card-address">
         <span class="card-address-text">${hl(a,raw)}</span>
-        <button class="map-btn" data-addr="${a.replace(/"/g,'&quot;')}">📍</button>
+        <button class="map-btn" data-addr="${escHtml(a).replace(/"/g,'&quot;')}">📍</button>
         ${cepHtml}
       </div>
       <div class="card-meta">
-        <span class="tag ${eqClass(e)}">${hl(e,raw)}</span>
-        <span class="agent-chip"><span class="agent-dot"></span>${hl(ag,raw)}</span>
+        <span class="tag ${eqClass(e)}">${hl(e || 'Sem equipe',raw)}</span>
+        <span class="agent-chip"><span class="agent-dot"></span>${hl(ag || 'Sem agente',raw)}</span>
       </div>
       <div class="micro-badge">${hl(m,raw)}</div>
     </div>`;
@@ -1151,10 +1155,28 @@ function render(){
 
 document.getElementById('search').addEventListener('input',render);
 document.getElementById('clearBtn').addEventListener('click',()=>{ document.getElementById('search').value=''; render(); document.getElementById('search').focus(); });
-document.querySelectorAll('.pill').forEach(p=>p.addEventListener('click',()=>{
-  document.querySelectorAll('.pill').forEach(x=>x.classList.remove('active'));
-  p.classList.add('active'); activeEquipe=p.dataset.equipe; render();
-}));
+function renderTeamFilters() {
+  if (activeEquipe && !teams.has(activeEquipe)) activeEquipe = '';
+  const filters = document.getElementById('pillFilters');
+  filters.replaceChildren();
+  for (const name of ['', ...Array.from(teams.keys()).filter(Boolean)]) {
+    const pill = document.createElement('button');
+    pill.type = 'button';
+    pill.className = 'pill' + (name ? '' : ' all') + (name === activeEquipe ? ' active' : '');
+    pill.textContent = name || 'Todas as equipes';
+    pill.setAttribute('aria-pressed', name === activeEquipe);
+    pill.addEventListener('click', () => {
+      activeEquipe = name;
+      for (const button of filters.children) {
+        const selected = button === pill;
+        button.classList.toggle('active', selected);
+        button.setAttribute('aria-pressed', selected);
+      }
+      render();
+    });
+    filters.appendChild(pill);
+  }
+}
 
 // ── login ──
 const SESSION_KEY = 'microareas_admin_session';
@@ -1192,9 +1214,8 @@ function openSettings(){
   document.getElementById('settingsOverlay').classList.add('open');
   document.getElementById('logoutBtnHeader').style.display = isLoggedIn() ? 'block' : 'none';
   syncColorInputs();
-  renderRecTable('');
+  renderRecTable(document.getElementById('recSearch').value);
   renderTeamsView();
-  renderAgentsTab();
 }
 document.getElementById('closeSettingsBtn').addEventListener('click',()=>document.getElementById('settingsOverlay').classList.remove('open'));
 document.getElementById('settingsOverlay').addEventListener('click',e=>{ if(e.target.id==='settingsOverlay') document.getElementById('settingsOverlay').classList.remove('open'); });
@@ -1206,7 +1227,6 @@ document.querySelectorAll('.stab').forEach(tab=>tab.addEventListener('click',()=
   document.getElementById('tab-'+tab.dataset.tab).classList.add('active');
   if(tab.dataset.tab==='records') renderRecTable(document.getElementById('recSearch').value);
   if(tab.dataset.tab==='teams') renderTeamsView();
-  if(tab.dataset.tab==='agents') renderAgentsTab();
   if(tab.dataset.tab==='maplabels') renderMapTable(document.getElementById('mapSearch').value);
 }));
 
@@ -1243,44 +1263,103 @@ document.getElementById('resetColorsBtn').addEventListener('click',()=>{
 document.getElementById('recSearch').addEventListener('input',e=>renderRecTable(e.target.value));
 function renderRecTable(q){
   const n=norm(q||'');
-  const rows=DATA.map((row,i)=>({row,i})).filter(({row})=>!n||row.some(v=>norm(v).includes(n)));
-  document.getElementById('recBody').innerHTML=rows.map(({row,i})=>`
+  const rows=DATA.map((row,i)=>({row,i,cep:row[4] ?? getCepForAddr(row[0])}))
+    .filter(({row,cep})=>!n||[...row.slice(0,4),cep].some(v=>norm(v).includes(n)));
+  document.getElementById('recBody').innerHTML=rows.map(({row,i,cep})=>`
     <tr>
-      <td>${row[0]}</td>
-      <td><span class="tag ${eqClass(row[1])}" style="font-size:0.68rem;">${row[1]}</span></td>
-      <td>${row[2]}</td>
-      <td>${row[3]}</td>
-      <td><div class="act-btns"><button class="btn-edit" onclick="editRec(${i})">✏️</button><button class="btn-del" onclick="deleteRec(${i})">🗑️</button></div></td>
+      <td>${escHtml(row[0])}</td>
+      <td>${escHtml(cep) || '—'}</td>
+      <td><span class="tag ${eqClass(row[1])}">${escHtml(row[1] || 'Sem equipe')}</span></td>
+      <td>${escHtml(row[2])}</td>
+      <td>${escHtml(row[3] || 'Sem agente')}</td>
+      <td><div class="act-btns"><button class="btn-edit" onclick="editRec(${i})">Editar</button><button class="btn-del" onclick="deleteRec(${i})" aria-label="Excluir endereço">🗑️</button></div></td>
     </tr>`).join('');
 }
-window.deleteRec=function(i){ if(!confirm(`Excluir "${DATA[i][0]}"?`)) return; DATA.splice(i,1); saveData(); render(); renderRecTable(document.getElementById('recSearch').value); renderTeamsView(); toast('🗑️ Registro excluído'); };
+window.deleteRec=function(i){
+  if(!confirm(`Excluir "${DATA[i][0]}"?`)) return;
+  DATA.splice(i,1);
+  saveData();
+  refreshRecords();
+  toast('🗑️ Registro excluído');
+};
+
+function refreshRecords() {
+  renderTeamFilters();
+  render();
+  if (document.getElementById('settingsOverlay').classList.contains('open')) {
+    renderRecTable(document.getElementById('recSearch').value);
+    renderTeamsView();
+  }
+}
 
 // ── form ──
 let editIdx=-1;
+let originalRecord;
+const recordTeam = document.getElementById('fEquipe');
+const recordAgent = document.getElementById('fAgent');
+const recordCep = document.getElementById('fCep');
 document.getElementById('addRecBtn').addEventListener('click',()=>openForm(-1));
 document.getElementById('cancelFormBtn').addEventListener('click',()=>document.getElementById('formOverlay').classList.remove('open'));
 document.getElementById('formOverlay').addEventListener('click',e=>{ if(e.target.id==='formOverlay') document.getElementById('formOverlay').classList.remove('open'); });
 window.editRec=function(i){ openForm(i); };
 
+function updateAgentOptions() {
+  const suggestions = document.getElementById('recordAgents');
+  suggestions.replaceChildren(...Array.from(teams.get(recordTeam.value) ?? [], name => new Option(name, name)));
+}
+recordTeam.addEventListener('change', () => {
+  recordAgent.value = '';
+  updateAgentOptions();
+});
+
 function openForm(i){
   editIdx=i;
-  document.getElementById('formTitle').textContent=i===-1?'Novo Registro':'Editar Registro';
-  document.getElementById('fAddr').value=i===-1?'':DATA[i][0];
-  document.getElementById('fEquipe').value=i===-1?'SABOYA':DATA[i][1];
-  document.getElementById('fMicro').value=i===-1?'':DATA[i][2];
-  document.getElementById('fAgent').value=i===-1?'':DATA[i][3];
+  const row = DATA[i];
+  originalRecord = row && JSON.stringify(dataToObjects([row])[0]);
+  const [addr, team, micro, agent, cep] = row ?? ['', teams.has('SABOYA') ? 'SABOYA' : '', '', ''];
+  document.getElementById('formTitle').textContent=row?'Editar endereço':'Novo endereço';
+  document.getElementById('fAddr').value=addr;
+  recordCep.value=cep ?? '';
+  recordCep.placeholder=getCepForAddr(addr) || '00000-000';
+  recordTeam.replaceChildren(new Option('Sem equipe', ''), ...Array.from(teams.keys()).filter(Boolean).map(name => new Option(name, name)));
+  recordTeam.value=team;
+  document.getElementById('fMicro').value=micro;
+  recordAgent.value=agent;
+  updateAgentOptions();
   document.getElementById('formOverlay').classList.add('open');
   setTimeout(()=>document.getElementById('fAddr').focus(),80);
 }
+document.getElementById('fAddr').addEventListener('input', event => {
+  recordCep.placeholder=getCepForAddr(event.target.value.trim().toUpperCase()) || '00000-000';
+});
 document.getElementById('saveRecBtn').addEventListener('click',()=>{
   const a=document.getElementById('fAddr').value.trim().toUpperCase();
-  const e=document.getElementById('fEquipe').value;
+  const e=recordTeam.value;
   const m=document.getElementById('fMicro').value.trim().toUpperCase();
-  const ag=document.getElementById('fAgent').value.trim().toUpperCase();
-  if(!a||!m||!ag){ toast('⚠️ Preencha todos os campos'); return; }
-  if(editIdx===-1){ DATA.push([a,e,m,ag]); toast('✅ Registro adicionado!'); }
-  else { DATA[editIdx]=[a,e,m,ag]; toast('✅ Registro atualizado!'); }
-  saveData(); render(); renderRecTable(document.getElementById('recSearch').value); renderTeamsView();
+  const ag=recordAgent.value.trim().toUpperCase();
+  const cep=recordCep.value.trim();
+  if(!a||!m){ toast('⚠️ Informe o endereço e a micro área'); return; }
+  if(cep && !/^\d{5}-?\d{3}$/.test(cep)){
+    toast('⚠️ Informe um CEP com 8 números');
+    recordCep.focus();
+    return;
+  }
+  if(e && !teams.has(e)){ toast('⚠️ Reabra o formulário para escolher uma equipe atualizada'); return; }
+  const row = [a, e, m, ag, cep ? cep.replace(/^(\d{5})-?(\d{3})$/, '$1-$2') : null];
+  if(editIdx===-1) DATA.push(row);
+  else {
+    const current = DATA[editIdx];
+    if (!current || originalRecord !== JSON.stringify(dataToObjects([current])[0])) {
+      document.getElementById('formOverlay').classList.remove('open');
+      toast('⚠️ O endereço mudou. Abra o registro novamente.');
+      return;
+    }
+    DATA[editIdx]=row;
+  }
+  registerAssignment(e, ag);
+  saveData();
+  refreshRecords();
+  toast(editIdx===-1 ? '✅ Endereço adicionado' : '✅ Endereço atualizado');
   document.getElementById('formOverlay').classList.remove('open');
 });
 
@@ -1293,66 +1372,6 @@ document.getElementById('logoutBtnHeader').addEventListener('click',()=>{
   setLoggedIn(false);
   document.getElementById('settingsOverlay').classList.remove('open');
   toast('👋 Sessão encerrada');
-});
-function renderAgentsTab() {
-  const counts = {};
-  DATA.forEach(([,,,ag]) => { counts[ag] = (counts[ag]||0) + 1; });
-  const sorted = Object.keys(counts).sort();
-
-  // populate select
-  const sel = document.getElementById('agentSelect');
-  const prev = sel.value;
-  sel.innerHTML = '<option value="">— selecione um agente —</option>';
-  sorted.forEach(ag => {
-    const opt = document.createElement('option');
-    opt.value = ag; opt.textContent = `${ag} (${counts[ag]})`;
-    sel.appendChild(opt);
-  });
-  if (prev && counts[prev]) sel.value = prev;
-  updateAgentInfo();
-
-  // list all
-  document.getElementById('allAgentsList').innerHTML = sorted.map(ag =>
-    `<span style="background:var(--bg);border:1.5px solid var(--border);border-radius:8px;padding:0.25rem 0.7rem;font-size:0.78rem;font-weight:500;cursor:pointer;" onclick="pickAgent('${ag}')">${ag} <span style="color:var(--ink-soft);font-weight:300;">(${counts[ag]})</span></span>`
-  ).join('');
-}
-
-function updateAgentInfo() {
-  const ag = document.getElementById('agentSelect').value;
-  const info = document.getElementById('agentInfo');
-  if (!ag) { info.style.display='none'; return; }
-  const count = DATA.filter(([,,,a]) => a===ag).length;
-  document.getElementById('agentCount').textContent = `📍 ${count} endereço${count!==1?'s':''} vinculado${count!==1?'s':''} a este agente`;
-  info.style.display = 'block';
-  document.getElementById('agentNewName').value = ag;
-}
-
-window.pickAgent = function(ag) {
-  document.getElementById('agentSelect').value = ag;
-  updateAgentInfo();
-  document.getElementById('agentNewName').focus();
-};
-
-document.getElementById('agentSelect').addEventListener('change', updateAgentInfo);
-
-document.getElementById('renameAgentBtn').addEventListener('click', () => {
-  const oldName = document.getElementById('agentSelect').value.trim();
-  const newName = document.getElementById('agentNewName').value.trim().toUpperCase();
-  if (!oldName) { toast('⚠️ Selecione um agente'); return; }
-  if (!newName) { toast('⚠️ Digite o novo nome'); return; }
-  if (oldName === newName) { toast('⚠️ O nome é igual ao atual'); return; }
-
-  let count = 0;
-  DATA = DATA.map(([a,e,m,ag]) => {
-    if (ag === oldName) { count++; return [a,e,m,newName]; }
-    return [a,e,m,ag];
-  });
-  saveData();
-  render();
-  renderAgentsTab();
-  renderTeamsView();
-  renderRecTable(document.getElementById('recSearch').value);
-  toast(`✅ "${oldName}" renomeado para "${newName}" em ${count} registro${count!==1?'s':''}!`);
 });
 document.getElementById('savePwdBtn').addEventListener('click',()=>{
   const current = document.getElementById('pwdCurrent').value;
@@ -1443,24 +1462,119 @@ window.clearMapOverride=function(addr){
   toast('🔄 Endereço restaurado ao padrão');
 };
 
+const memberOverlay = document.getElementById('memberOverlay');
+const memberName = document.getElementById('memberName');
+let memberEdit;
+
+function openMemberForm(team, agent) {
+  memberEdit = {team, agent};
+  const isAgent = agent !== undefined;
+  const name = isAgent ? agent : team;
+  document.getElementById('memberTitle').textContent = isAgent
+    ? (name ? 'Editar agente' : 'Novo agente')
+    : (name ? 'Editar equipe' : 'Nova equipe');
+  memberName.value = name ?? '';
+  memberOverlay.classList.add('open');
+  memberName.focus();
+}
+
+document.getElementById('addTeamBtn').addEventListener('click', () => openMemberForm());
+document.getElementById('cancelMemberBtn').addEventListener('click', () => memberOverlay.classList.remove('open'));
+memberOverlay.addEventListener('click', event => {
+  if (event.target === memberOverlay) memberOverlay.classList.remove('open');
+});
+
+document.getElementById('memberForm').addEventListener('submit', event => {
+  event.preventDefault();
+  const {team, agent} = memberEdit;
+  const name = memberName.value.trim().toUpperCase();
+  if (!name) { toast('⚠️ Informe um nome'); return; }
+
+  if (agent !== undefined) {
+    const agents = teams.get(team);
+    if (!agents || (agent && !agents.has(agent))) { toast('⚠️ Cadastro atualizado. Reabra o formulário.'); return; }
+    if (name !== agent && agents.has(name)) { toast('⚠️ Esse agente já existe nesta equipe'); return; }
+    if (agent) {
+      agents.delete(agent);
+      DATA.forEach(row => { if (row[1] === team && row[3] === agent) row[3] = name; });
+    }
+    agents.add(name);
+  } else {
+    if (team && !teams.has(team)) { toast('⚠️ Cadastro atualizado. Reabra o formulário.'); return; }
+    if (name !== team && teams.has(name)) { toast('⚠️ Essa equipe já existe'); return; }
+    if (team && name !== team) {
+      teams = new Map(Array.from(teams, ([key, agents]) => [key === team ? name : key, agents]));
+      DATA.forEach(row => { if (row[1] === team) row[1] = name; });
+      if (activeEquipe === team) activeEquipe = name;
+    } else if (!team) {
+      teams.set(name, new Set());
+    }
+  }
+  memberOverlay.classList.remove('open');
+  saveData();
+  refreshRecords();
+  toast('✅ Cadastro salvo');
+});
+
+function removeMember(team, agent) {
+  const message = agent === undefined
+    ? `Remover a equipe "${team}"? Os agentes e endereços ficarão sem equipe.`
+    : `Remover "${agent}"? Os endereços vinculados ficarão sem agente.`;
+  if (!confirm(message)) return;
+
+  const agents = teams.get(team);
+  if (agent === undefined) {
+    agents.forEach(name => registerAssignment('', name));
+    teams.delete(team);
+    DATA.forEach(row => { if (row[1] === team) row[1] = ''; });
+  } else {
+    agents.delete(agent);
+    DATA.forEach(row => { if (row[1] === team && row[3] === agent) row[3] = ''; });
+    if (!team && !agents.size) teams.delete('');
+  }
+  saveData();
+  refreshRecords();
+  toast('✅ Cadastro removido');
+}
+
 function renderTeamsView(){
-  const eq={};
-  DATA.forEach(([,e,,ag])=>{ if(!eq[e]) eq[e]={}; eq[e][ag]=(eq[e][ag]||0)+1; });
-  document.getElementById('teamsView').innerHTML=Object.entries(eq).map(([e,agents])=>`
-    <div class="team-block">
+  const view = document.getElementById('teamsView');
+  const entries = Array.from(teams);
+  view.innerHTML = entries.map(([team, agents], teamIndex) => `
+    <section class="team-block">
       <div class="team-block-header">
-        <span class="tag ${eqClass(e)}">${e}</span>
-        <span style="font-size:0.8rem;color:var(--ink-soft);">${Object.values(agents).reduce((a,b)=>a+b,0)} endereços</span>
+        <h3>${escHtml(team || 'Sem equipe')}</h3>
+        <div class="act-btns">
+          ${team ? `<button class="btn-edit" data-action="add" data-team="${teamIndex}">＋ Agente</button>
+          <button class="btn-edit" data-action="edit" data-team="${teamIndex}">Editar equipe</button>
+          <button class="btn-del" data-action="remove" data-team="${teamIndex}">Remover equipe</button>` : ''}
+        </div>
       </div>
-      <div class="agents-chips">${Object.entries(agents).map(([ag,cnt])=>`<span class="agent-tag">${ag} <span class="agent-count">(${cnt})</span></span>`).join('')}</div>
-    </div>`).join('');
+      ${Array.from(agents, (agent, index) => `
+        <div class="team-agent">
+          <span>${escHtml(agent)}</span>
+          <div class="act-btns">
+            <button class="btn-edit" data-action="edit" data-team="${teamIndex}" data-agent="${index}">Editar</button>
+            <button class="btn-del" data-action="remove" data-team="${teamIndex}" data-agent="${index}">Remover</button>
+          </div>
+        </div>`).join('') || '<p class="team-empty">Nenhum agente cadastrado.</p>'}
+    </section>`).join('') || '<p class="team-empty">Nenhuma equipe cadastrada.</p>';
+
+  view.querySelectorAll('[data-action]').forEach(button => {
+    const [team, agents] = entries[button.dataset.team];
+    const agent = Array.from(agents)[button.dataset.agent];
+    button.addEventListener('click', () => {
+      if (button.dataset.action === 'remove') removeMember(team, agent);
+      else openMemberForm(team, button.dataset.action === 'add' ? '' : agent);
+    });
+  });
 }
 
 // ── init ──
 loadData();           // carrega local primeiro (resposta imediata)
 applyColors(loadColors());
 loadLogo();
-render();
+refreshRecords();
 setTimeout(()=>document.getElementById('search').focus(), 300);
 
 // Quando Firebase estiver pronto, carrega da nuvem e ativa listener
